@@ -22,7 +22,7 @@ Role is derived from the token. Interviewer-only: notes, scorecard, replay.
 | GET | `/rooms/{roomId}/replay` | interviewer | `[{seq, ts (epoch ms), kind: "update", data: base64 Yjs update}]` ordered by seq |
 
 Errors: 401 missing/invalid token, 403 wrong role, 404 unknown room. Body `{error: string}`.
-The question bank ships with at least 6 seeded questions (two sum, valid parentheses, reverse linked list, LRU cache, FizzBuzz, palindrome) with `language` of `javascript` or `python` and starter code.
+The question bank ships with at least 6 seeded questions (two sum, valid parentheses, reverse linked list, LRU cache, FizzBuzz, palindrome) with `language` of `javascript`, `python`, `java` or `cpp` and starter code. Java and C++ seeds: `two-sum-java`, `reverse-string-cpp`, `valid-anagram-java` (Java starters use `public class Main`). `POST /rooms` returns 400 for any other language.
 
 ## WebSocket `/ws/rooms/{roomId}?token=...`
 Plain Spring `WebSocketHandler` (not STOMP). Invalid token -> close with policy violation.
@@ -44,7 +44,7 @@ Contracts the tools agent exports (the core agent imports them):
 ```ts
 // src/runner/index.ts
 export type RunResult = { stdout: string; stderr: string; durationMs: number; timedOut: boolean };
-export function runCode(language: "javascript" | "python", code: string, timeoutMs?: number): Promise<RunResult>;
+export function runCode(language: "javascript" | "python" | "java" | "cpp", code: string, timeoutMs?: number, auth?: { roomId: string; token: string }): Promise<RunResult>;
 // src/components/OutputPanel.tsx
 export default function OutputPanel(props: { result: RunResult | null; running: boolean }): JSX.Element;
 // src/components/NotesPanel.tsx  (loads and autosaves via the REST notes endpoints)
@@ -54,7 +54,8 @@ export default function ScorecardPanel(props: { roomId: string; token: string })
 // src/replay/ReplayView.tsx  (fetches /replay, rebuilds a Y.Doc progressively, scrubber + play/pause, read-only Monaco)
 export default function ReplayView(props: { roomId: string; token: string }): JSX.Element;
 ```
-Code execution is browser-only: JS in a Web Worker (terminate on timeout), Python via Pyodide loaded from the jsDelivr CDN inside a Worker. Nothing runs on the server.
+JS and Python execute browser-only: JS in a Web Worker (terminate on timeout), Python via Pyodide loaded from the jsDelivr CDN inside a Worker. The Spring backend never executes code.
+Java and C++ execute in a Vercel Sandbox through a same-origin serverless endpoint `POST /api/run` with body `{language: "java"|"cpp", code, roomId, token}` (code max 20000 chars). Success: 200 `{stdout, stderr, durationMs, timedOut, exitCode}` (compile errors are 200 with compiler output in stderr and nonzero exitCode). Failures: 400/401/429/503/5xx `{error}`. The client maps these to readable stderr text and never throws. Under `npm run dev` the endpoint does not exist, so the UI reports that Java/C++ only run on the deployed site.
 The shared Yjs text lives at `doc.getText("code")`.
 
 ## Git rules

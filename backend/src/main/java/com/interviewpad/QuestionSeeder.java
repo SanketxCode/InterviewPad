@@ -30,9 +30,20 @@ public class QuestionSeeder implements ApplicationRunner {
         seed(new Question("palindrome", "Valid Palindrome", "Easy", "python",
             "Given a string, determine whether it is a palindrome considering only alphanumeric characters and ignoring case.\n\nExample: \"A man, a plan, a canal: Panama\" -> True",
             "def is_palindrome(s: str) -> bool:\n    # your code here\n    pass\n\n\nprint(is_palindrome(\"A man, a plan, a canal: Panama\"))  # True\nprint(is_palindrome(\"race a car\"))  # False\n"));
+        seed(new Question("two-sum-java", "Two Sum (Java)", "Easy", "java",
+            "Given an array of integers `nums` and an integer `target`, return the indices of the two numbers that add up to `target`. Assume exactly one solution exists and you may not use the same element twice.\n\nExample: nums = [2,7,11,15], target = 9 -> [0, 1]",
+            "import java.util.*;\n\npublic class Main {\n    static int[] twoSum(int[] nums, int target) {\n        // your code here\n        return new int[0];\n    }\n\n    public static void main(String[] args) {\n        System.out.println(Arrays.toString(twoSum(new int[]{2, 7, 11, 15}, 9))); // [0, 1]\n    }\n}\n"));
+        seed(new Question("reverse-string-cpp", "Reverse String (C++)", "Easy", "cpp",
+            "Write a function that reverses a string in place and returns it.\n\nExample: \"hello\" -> \"olleh\"",
+            "#include <iostream>\n#include <string>\n\nstd::string reverseString(std::string s) {\n    // your code here\n    return s;\n}\n\nint main() {\n    std::cout << reverseString(\"hello\") << std::endl; // olleh\n    return 0;\n}\n"));
+        seed(new Question("valid-anagram-java", "Valid Anagram (Java)", "Easy", "java",
+            "Given two strings `s` and `t`, return true if `t` is an anagram of `s`, and false otherwise.\n\nExample: s = \"anagram\", t = \"nagaram\" -> true; s = \"rat\", t = \"car\" -> false",
+            "public class Main {\n    static boolean isAnagram(String s, String t) {\n        // your code here\n        return false;\n    }\n\n    public static void main(String[] args) {\n        System.out.println(isAnagram(\"anagram\", \"nagaram\")); // true\n        System.out.println(isAnagram(\"rat\", \"car\")); // false\n    }\n}\n"));
     }
 
     private void seed(Question q) {
+        if (!Languages.SUPPORTED.contains(q.getLanguage()))
+            throw new IllegalArgumentException("Unsupported language for question " + q.getId() + ": " + q.getLanguage());
         if (!repo.existsById(q.getId())) repo.save(q);
     }
 }

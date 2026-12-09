@@ -7,7 +7,7 @@ A live coding-interview platform: real-time collaborative editor, role-based roo
 ## Features
 - Create a room and get two links: interviewer and candidate (opaque role tokens)
 - Conflict-free real-time editing (Yjs) relayed by a Spring Boot WebSocket server; late joiners and reconnects sync from stored history
-- Run JavaScript (Web Worker) and Python (Pyodide/WASM) entirely in the browser, with timeouts; nothing executes on the server
+- Languages: JavaScript, Python, Java, C++. JavaScript (Web Worker) and Python (Pyodide/WASM) run entirely in the browser with timeouts. Java and C++ run server-side in a Vercel Sandbox via `POST /api/run` (isolated, no network, 10 s limit); this only works on the deployed site, not under `npm run dev`
 - Question bank, shared countdown timer, chat, language switching, presence
 - Interviewer-only private notes (autosave), scorecard with copyable report
 - Session replay: every edit is stored with a timestamp; scrub or play back how the solution evolved

@@ -101,6 +101,32 @@ class ApiTest {
     }
 
     @Test
+    void roomLanguageValidation() {
+        for (String lang : new String[]{"javascript", "python", "java", "cpp"}) {
+            ResponseEntity<String> r = rest.postForEntity("/api/rooms",
+                    new HttpEntity<>("{\"title\":\"T\",\"language\":\"" + lang + "\"}", json(null)), String.class);
+            assertEquals(HttpStatus.OK, r.getStatusCode(), lang);
+        }
+        for (String lang : new String[]{"ruby", "Java", "c++"}) {
+            ResponseEntity<String> r = rest.postForEntity("/api/rooms",
+                    new HttpEntity<>("{\"title\":\"T\",\"language\":\"" + lang + "\"}", json(null)), String.class);
+            assertEquals(HttpStatus.BAD_REQUEST, r.getStatusCode(), lang);
+        }
+    }
+
+    @Test
+    void javaAndCppQuestionsSeeded() throws Exception {
+        String[][] expected = {{"two-sum-java", "java"}, {"reverse-string-cpp", "cpp"}, {"valid-anagram-java", "java"}};
+        for (String[] e : expected) {
+            JsonNode q = om.readTree(get("/api/questions/" + e[0], null).getBody());
+            assertEquals(e[1], q.get("language").asText());
+            assertFalse(q.get("prompt").asText().isEmpty());
+            if (e[1].equals("java")) assertTrue(q.get("starterCode").asText().contains("public class Main"));
+            else assertTrue(q.get("starterCode").asText().contains("int main()"));
+        }
+    }
+
+    @Test
     void replayReturnsPersistedUpdatesInOrder() throws Exception {
         JsonNode c = createRoom();
         String id = c.get("roomId").asText();

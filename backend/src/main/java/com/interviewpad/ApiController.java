@@ -46,6 +46,8 @@ public class ApiController {
         if (req.title() != null && req.title().length() > MAX_TITLE) throw new ApiException(HttpStatus.BAD_REQUEST, "title too long");
         if (req.title() == null || req.title().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "title is required");
         if (req.language() == null || req.language().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "language is required");
+        if (!Languages.SUPPORTED.contains(req.language()))
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Unsupported language: must be one of javascript, python, java, cpp");
         if (req.questionId() != null && !questions.existsById(req.questionId()))
             throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown questionId");
         Room r = new Room();
