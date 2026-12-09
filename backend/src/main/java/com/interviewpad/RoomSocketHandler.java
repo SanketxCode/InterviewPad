@@ -37,6 +37,21 @@ public class RoomSocketHandler extends AbstractWebSocketHandler {
     private final Map<String, RoomState> states = new ConcurrentHashMap<>();
 
     private final long maxUpdatesPerRoom;
+    private final java.util.concurrent.ExecutorService persister = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "update-persister");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private void flushPending() throws Exception {
+        persister.submit(() -> { }).get(30, java.util.concurrent.TimeUnit.SECONDS);
+    }
+
+    @jakarta.annotation.PreDestroy
+    void shutdown() {
+        persister.shutdown();
+        try { persister.awaitTermination(10, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+    }
 
     public RoomSocketHandler(RoomRepository rooms, RoomUpdateRepository updates, RoomAccess access,
                              @org.springframework.beans.factory.annotation.Value("${app.max-updates-per-room:20000}") long maxUpdatesPerRoom) {
@@ -66,6 +81,7 @@ public class RoomSocketHandler extends AbstractWebSocketHandler {
         RoomState st = states.computeIfAbsent(roomId, k -> new RoomState());
         synchronized (st) {
             try {
+                flushPending(); // make sure queued writes are visible before reading history
                 for (RoomUpdate u : updates.findByRoomIdOrderBySeqAsc(roomId)) {
                     session.sendMessage(new BinaryMessage(u.getBytes()));
                 }
@@ -96,8 +112,12 @@ public class RoomSocketHandler extends AbstractWebSocketHandler {
                 log.warn("Room {} reached the stored-update cap ({}); dropping update", roomId, maxUpdatesPerRoom);
                 return;
             }
-            updates.save(new RoomUpdate(roomId, st.nextSeq++, System.currentTimeMillis(), bytes));
+            RoomUpdate row = new RoomUpdate(roomId, st.nextSeq++, System.currentTimeMillis(), bytes);
+            // Relay first so collaborators never wait on the database; persist in order on a single writer thread.
             relay(st, raw.getId(), new BinaryMessage(bytes));
+            persister.execute(() -> {
+                try { updates.save(row); } catch (Exception e) { log.error("Failed to persist update {}/{}", roomId, row.getSeq(), e); }
+            });
         }
     }
 

@@ -1,6 +1,8 @@
 const Y = await import(new URL('../frontend/node_modules/yjs/dist/yjs.mjs', import.meta.url).href);
-const base = 'http://localhost:5173';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const base = process.env.E2E_HTTP ?? 'http://localhost:5173';
+const wsBase = process.env.E2E_WS ?? 'ws://localhost:5173';
+const slow = Number(process.env.E2E_SLOW ?? 1); // raise when the database is far away
+const sleep = ms => new Promise(r => setTimeout(r, ms * slow));
 const ok = (c, m) => { console.log((c ? 'PASS' : 'FAIL') + ' ' + m); if (!c) process.exitCode = 1; };
 
 const room = await (await fetch(base + '/api/rooms', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({title:'e2e', language:'javascript'})})).json();
@@ -13,7 +15,7 @@ ok(qs.length >= 6, `question bank (${qs.length})`);
 
 function client(token) {
   const doc = new Y.Doc(); const texts = []; let peers = null;
-  const ws = new WebSocket(`ws://localhost:5173/ws/rooms/${room.roomId}?token=${token}`);
+  const ws = new WebSocket(`${wsBase}/ws/rooms/${room.roomId}?token=${token}`);
   ws.binaryType = 'arraybuffer';
   ws.onmessage = e => { if (typeof e.data === 'string') { const m = JSON.parse(e.data); texts.push(m); if (m.type === 'peers') peers = m.peers; } else Y.applyUpdate(doc, new Uint8Array(e.data), 'remote'); };
   doc.on('update', (u, origin) => { if (origin !== 'remote' && ws.readyState === 1) ws.send(u); });
@@ -47,7 +49,7 @@ ok(c.doc.getText('code').toString() === a.doc.getText('code').toString(), 'late 
 ok(c.texts.some(m => m.type === 'timer') && c.texts.some(m => m.type === 'language' && m.language === 'python'), 'late joiner gets timer+language state');
 
 // bad token
-const bad = new WebSocket(`ws://localhost:5173/ws/rooms/${room.roomId}?token=nope`);
+const bad = new WebSocket(`${wsBase}/ws/rooms/${room.roomId}?token=nope`);
 const closed = await new Promise(r => { bad.onclose = e => r(e.code); bad.onerror = () => {}; setTimeout(() => r('timeout'), 3000); });
 ok(closed === 1008, `bad token closes with 1008 (got ${closed})`);
 

@@ -6,6 +6,7 @@ services:
     rootDir: backend
     dockerfilePath: ./Dockerfile
     plan: free
+    region: ohio              # same region as the Neon database (us-east-2)
     healthCheckPath: /api/health
     envVars:
       - key: DATABASE_URL        # jdbc:postgresql://HOST/DB?sslmode=require

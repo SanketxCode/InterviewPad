@@ -10,11 +10,9 @@ public class Question {
     private String title;
     private String difficulty;
     private String language;
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "TEXT")
     private String prompt;
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "TEXT")
     private String starterCode;
 
     public Question() {}
