@@ -1,0 +1,7 @@
+.wrap { display: flex; flex-direction: column; height: 100%; min-height: 400px; gap: 8px; }
+.editor { flex: 1; min-height: 300px; border: 1px solid #8884; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 4px 8px; }
+.slider { flex: 1; min-width: 200px; }
+.info { font-size: 12px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.message { padding: 24px; text-align: center; }
+.error { color: #e5484d; }
