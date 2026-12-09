@@ -1,5 +1,6 @@
 import * as Y from 'yjs'
 import type { Language, Role } from '../api/client'
+import { WS_BASE } from '../config'
 
 export type ConnStatus = 'connecting' | 'open' | 'closed'
 
@@ -29,8 +30,7 @@ export class CollabProvider {
 
   constructor(doc: Y.Doc, roomId: string, token: string) {
     this.doc = doc
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    this.url = `${proto}://${location.host}/ws/rooms/${encodeURIComponent(roomId)}?token=${encodeURIComponent(token)}`
+    this.url = `${WS_BASE}/ws/rooms/${encodeURIComponent(roomId)}?token=${encodeURIComponent(token)}`
     doc.on('update', this.onDocUpdate)
     this.connect()
   }

@@ -1,6 +1,7 @@
+import { API_BASE } from '../config'
 // Tiny fetch helper for the interviewer-only tool panels (kept separate from src/api).
 export async function toolsFetch<T>(path: string, token: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE}/api${path}`, {
     method: init?.method ?? "GET",
     headers: {
       "X-Room-Token": token,

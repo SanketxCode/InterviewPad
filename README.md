@@ -29,4 +29,4 @@ node e2e/e2e.mjs                          # two live clients through the dev pro
 ```
 
 ## Docs
-`PLAN.md` holds the API and WebSocket contract. `backend/README.md` has backend details.
+`DEPLOY.md` explains free hosting (Vercel + Render + Neon). `PLAN.md` holds the API and WebSocket contract. `backend/README.md` has backend details.

@@ -1,3 +1,4 @@
+import { API_BASE } from '../config'
 export type Language = 'javascript' | 'python'
 export type Role = 'INTERVIEWER' | 'CANDIDATE'
 
@@ -44,7 +45,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string):
   if (token) headers['X-Room-Token'] = token
   let res: Response
   try {
-    res = await fetch(`/api${path}`, { ...init, headers })
+    res = await fetch(`${API_BASE}/api${path}`, { ...init, headers })
   } catch {
     throw new ApiError(0, 'Cannot reach the server. Is the backend running?')
   }
