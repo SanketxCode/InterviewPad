@@ -7,6 +7,7 @@ import {
   ApiError,
   getQuestion,
   getRoom,
+  SERVER_RUN_LANGUAGES,
   type Language,
   type Question,
   type RoomInfo,
@@ -22,6 +23,7 @@ import ScorecardPanel from '../components/ScorecardPanel'
 import Timer from '../components/Timer'
 import { DEFAULT_TIMER, type TimerState } from '../components/timerState'
 import { runCode, type RunResult } from '../runner'
+import { STARTER_TEMPLATES } from '../runner/templates'
 
 type EditorInstance = Parameters<NonNullable<React.ComponentProps<typeof Editor>['onMount']>>[0]
 
@@ -85,9 +87,33 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
   const [tab, setTab] = useState<'chat' | 'question' | 'notes' | 'scorecard'>('chat')
   const [result, setResult] = useState<RunResult | null>(null)
   const [running, setRunning] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
+  const serverRun = SERVER_RUN_LANGUAGES.includes(language)
   const editorRef = useRef<EditorInstance | null>(null)
   const [editorReady, setEditorReady] = useState(false)
   const starterDone = useRef(false)
+  const applyStarterRef = useRef<(l: Language) => void>(() => {})
+  const interviewerRef = useRef(interviewer)
+  useEffect(() => {
+    interviewerRef.current = interviewer
+  }, [interviewer])
+
+  // Interviewer only: when the language changes and the shared text is empty or an untouched
+  // starter of another language, insert the starter template for the new language.
+  const applyStarter = (l: Language) => {
+    if (!interviewerRef.current) return
+    const text = doc.getText('code')
+    const cur = text.toString()
+    const isUntouched = cur.trim() === '' || Object.values(STARTER_TEMPLATES).some((t) => t === cur)
+    if (!isUntouched || cur === STARTER_TEMPLATES[l]) return
+    doc.transact(() => {
+      text.delete(0, text.length)
+      text.insert(0, STARTER_TEMPLATES[l])
+    })
+  }
+  useEffect(() => {
+    applyStarterRef.current = applyStarter
+  })
 
   useEffect(() => {
     document.title = `${room.title} - InterviewPad`
@@ -110,6 +136,7 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
             break
           case 'language':
             setLanguage(m.language)
+            applyStarterRef.current(m.language)
             break
           case 'question':
             setQuestionId(m.questionId)
@@ -166,6 +193,7 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
     (l: Language) => {
       setLanguage(l)
       provider?.send({ type: 'language', language: l })
+      applyStarterRef.current(l)
     },
     [provider],
   )
@@ -183,7 +211,14 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
       provider?.send({ type: 'question', questionId: id })
       starterDone.current = true
       const text = doc.getText('code')
-      if (text.length === 0 && q.starterCode) text.insert(0, q.starterCode)
+      const cur = text.toString()
+      const untouched = cur.trim() === '' || Object.values(STARTER_TEMPLATES).includes(cur)
+      if (untouched && q.starterCode) {
+        doc.transact(() => {
+          text.delete(0, text.length)
+          text.insert(0, q.starterCode)
+        })
+      }
       if (q.language !== language) changeLanguage(q.language)
       setTab('question')
     } catch {
@@ -200,15 +235,23 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
   const run = async () => {
     const code = editorRef.current?.getValue() ?? doc.getText('code').toString()
     setRunning(true)
+    setElapsed(0)
     setResult(null)
     try {
-      setResult(await runCode(language, code))
+      setResult(await runCode(language, code, undefined, { roomId: room.roomId, token }))
     } catch (e) {
       setResult({ stdout: '', stderr: String((e as Error).message ?? e), durationMs: 0, timedOut: false })
     } finally {
       setRunning(false)
     }
   }
+
+  useEffect(() => {
+    if (!running) return
+    const start = Date.now()
+    const id = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 500)
+    return () => clearInterval(id)
+  }, [running])
 
   const tabs: { id: typeof tab; label: string }[] = [
     { id: 'chat', label: 'Chat' },
@@ -239,8 +282,9 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
           <Timer state={timer} interviewer={interviewer} onChange={changeTimer} />
           <LanguageSelect value={language} onChange={changeLanguage} />
           <button className="btn primary" onClick={run} disabled={running}>
-            {running ? 'Running...' : 'Run'}
+            {running ? (serverRun ? `Compiling and running... ${elapsed}s` : 'Running...') : 'Run'}
           </button>
+          {serverRun && <span className="muted run-note">Runs in an isolated sandbox, no network, 10 s limit</span>}
           {interviewer && (
             <Link className="btn" to={`/room/${room.roomId}/replay?token=${token}`}>
               Replay
@@ -263,7 +307,7 @@ function RoomView({ room, token }: { room: RoomInfo; token: string }) {
             />
           </div>
           <div className="output-wrap">
-            <OutputPanel result={result} running={running} />
+            <OutputPanel result={result} running={running} serverRun={serverRun} elapsed={elapsed} />
           </div>
         </section>
         <aside className="sidebar">

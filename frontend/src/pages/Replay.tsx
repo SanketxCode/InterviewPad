@@ -1,10 +1,19 @@
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { getRoom } from '../api/client'
 import ReplayView from '../replay/ReplayView'
 
 export default function ReplayPage() {
   const { roomId = '' } = useParams()
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
+  const [language, setLanguage] = useState<string | undefined>()
+  useEffect(() => {
+    if (!token) return
+    getRoom(roomId, token)
+      .then((r) => setLanguage(r.language))
+      .catch(() => {})
+  }, [roomId, token])
   if (!token) {
     return (
       <main className="home">
@@ -27,7 +36,7 @@ export default function ReplayPage() {
         </Link>
       </header>
       <div className="replay-body">
-        <ReplayView roomId={roomId} token={token} />
+        <ReplayView roomId={roomId} token={token} language={language} />
       </div>
     </div>
   )

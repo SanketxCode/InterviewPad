@@ -1,12 +1,14 @@
 import type { RunResult } from "../runner";
 import styles from "./OutputPanel.module.css";
 
-export default function OutputPanel(props: { result: RunResult | null; running: boolean }) {
+export default function OutputPanel(props: { result: RunResult | null; running: boolean; serverRun?: boolean; elapsed?: number }) {
   const { result, running } = props;
   if (running) {
     return (
       <div className={styles.panel} aria-live="polite">
-        <div className={styles.empty}>Running...</div>
+        <div className={styles.empty}>
+          {props.serverRun ? `Compiling and running... ${props.elapsed ?? 0}s` : "Running..."}
+        </div>
       </div>
     );
   }

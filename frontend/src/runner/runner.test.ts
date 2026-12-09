@@ -54,3 +54,59 @@ describe("JS worker script", () => {
     expect(m[0]).toEqual({ type: "out", text: "42" });
   });
 });
+
+import { afterEach, vi } from "vitest";
+import { runCode } from "./index";
+
+describe("runCode java/cpp via /api/run", () => {
+  const auth = { roomId: "r1", token: "t1" };
+  const mockFetch = (status: number, body: unknown, ctype = "application/json") =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: status >= 200 && status < 300,
+        status,
+        headers: new Headers({ "content-type": ctype }),
+        json: async () => {
+          if (typeof body === "string") throw new Error("not json");
+          return body;
+        },
+      }),
+    );
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("returns stdout on success and posts auth fields", async () => {
+    mockFetch(200, { stdout: "hi\n", stderr: "", durationMs: 1200, timedOut: false, exitCode: 0 });
+    const r = await runCode("java", "class Main{}", undefined, auth);
+    expect(r).toEqual({ stdout: "hi\n", stderr: "", durationMs: 1200, timedOut: false });
+    const [url, init] = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("/api/run");
+    expect(JSON.parse(init.body)).toEqual({ language: "java", code: "class Main{}", roomId: "r1", token: "t1" });
+  });
+  it("keeps compiler output in stderr on nonzero exit", async () => {
+    mockFetch(200, { stdout: "", stderr: "error: boom", durationMs: 5, timedOut: false, exitCode: 1 });
+    expect((await runCode("cpp", "x", undefined, auth)).stderr).toBe("error: boom");
+  });
+  it("adds an exit code line when stderr is empty", async () => {
+    mockFetch(200, { stdout: "", stderr: "", durationMs: 5, timedOut: false, exitCode: 3 });
+    expect((await runCode("cpp", "x", undefined, auth)).stderr).toContain("3");
+  });
+  it("maps 429 to a readable message", async () => {
+    mockFetch(429, { error: "rate" });
+    expect((await runCode("java", "x", undefined, auth)).stderr).toMatch(/Too many runs/);
+  });
+  it("explains a missing runner in dev (404)", async () => {
+    mockFetch(404, "<html></html>", "text/html");
+    expect((await runCode("java", "x", undefined, auth)).stderr).toMatch(/only on the deployed site/);
+  });
+  it("rejects oversize code without calling fetch", async () => {
+    mockFetch(200, {});
+    const r = await runCode("java", "a".repeat(20001), undefined, auth);
+    expect(r.stderr).toMatch(/too long/);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("never throws on network failure", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
+    expect((await runCode("java", "x", undefined, auth)).stderr).toMatch(/Could not reach/);
+  });
+});

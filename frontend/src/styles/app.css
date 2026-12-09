@@ -110,3 +110,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-2); 
   .sidebar { width: auto; height: 40%; border-left: 0; border-top: 1px solid var(--border); }
   .output-wrap { height: 140px; }
 }
+.run-note { font-size: 12px; }

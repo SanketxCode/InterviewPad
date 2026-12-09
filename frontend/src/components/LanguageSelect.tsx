@@ -1,4 +1,4 @@
-import type { Language } from '../api/client'
+import { LANGUAGE_LABELS, type Language } from '../api/client'
 
 export default function LanguageSelect(props: {
   value: Language
@@ -13,8 +13,11 @@ export default function LanguageSelect(props: {
       disabled={props.disabled}
       onChange={(e) => props.onChange(e.target.value as Language)}
     >
-      <option value="javascript">JavaScript</option>
-      <option value="python">Python</option>
+      {(Object.keys(LANGUAGE_LABELS) as Language[]).map((l) => (
+        <option key={l} value={l}>
+          {LANGUAGE_LABELS[l]}
+        </option>
+      ))}
     </select>
   )
 }

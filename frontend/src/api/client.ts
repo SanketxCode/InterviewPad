@@ -1,5 +1,12 @@
 import { API_BASE } from '../config'
-export type Language = 'javascript' | 'python'
+export type Language = 'javascript' | 'python' | 'java' | 'cpp'
+export const LANGUAGE_LABELS: Record<Language, string> = {
+  javascript: 'JavaScript',
+  python: 'Python',
+  java: 'Java',
+  cpp: 'C++',
+}
+export const SERVER_RUN_LANGUAGES: Language[] = ['java', 'cpp']
 export type Role = 'INTERVIEWER' | 'CANDIDATE'
 
 export interface CreateRoomRequest {

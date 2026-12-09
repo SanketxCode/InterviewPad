@@ -11,8 +11,8 @@ function fmtDuration(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export default function ReplayView(props: { roomId: string; token: string }) {
-  const { roomId, token } = props;
+export default function ReplayView(props: { roomId: string; token: string; language?: string }) {
+  const { roomId, token, language } = props;
   const [items, setItems] = useState<ReplayItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,10 +38,10 @@ export default function ReplayView(props: { roomId: string; token: string }) {
   if (error) return <div className={`${styles.message} ${styles.error}`} role="alert">{error}</div>;
   if (!items) return <div className={styles.message}>Loading replay...</div>;
   if (items.length === 0) return <div className={styles.message}>No edits were recorded for this session.</div>;
-  return <Player items={items} />;
+  return <Player items={items} language={language} />;
 }
 
-function Player({ items }: { items: ReplayItem[] }) {
+function Player({ items, language }: { items: ReplayItem[]; language?: string }) {
   const start = items[0].ts;
   const total = Math.max(0, items[items.length - 1].ts - start);
   const recon = useMemo(() => new Reconstructor(items), [items]);
@@ -83,7 +83,7 @@ function Player({ items }: { items: ReplayItem[] }) {
       <div className={styles.editor}>
         <Editor
           height="100%"
-          language="javascript"
+          language={language ?? "javascript"}
           theme="vs-dark"
           value={text}
           options={{ readOnly: true, minimap: { enabled: false }, domReadOnly: true, scrollBeyondLastLine: false }}
