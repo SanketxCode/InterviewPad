@@ -1,8 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { runCode, RunnerNotReadyError, type Language } from "./_lib/runner.js";
-import { checkRate } from "./_lib/rateLimit.js";
-
-export const config = { maxDuration: 60 };
+import { runCode, RunnerNotReadyError, type Language } from "./runner.js";
+import { checkRate } from "./rateLimit.js";
 
 const MAX_CODE = 20_000;
 const BACKEND_TIMEOUT_MS = 60_000;

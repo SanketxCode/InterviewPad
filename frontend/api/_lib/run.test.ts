@@ -4,7 +4,7 @@ vi.mock("./runner.js", () => ({
   runCode: vi.fn(async () => ({ stdout: "ok", stderr: "", durationMs: 1, timedOut: false, exitCode: 0 })),
   RunnerNotReadyError: class extends Error {},
 }));
-import handler from "../run.js";
+import handler from "./handler.js";
 import { resetRate } from "./rateLimit.js";
 
 function call(body: unknown, method = "POST") {
