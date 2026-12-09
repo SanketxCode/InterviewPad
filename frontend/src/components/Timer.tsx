@@ -1,17 +1,5 @@
 import { useEffect, useState } from 'react'
-
-export interface TimerState {
-  action: 'start' | 'stop' | 'reset'
-  startedAt: number
-  durationSec: number
-}
-
-export const DEFAULT_TIMER: TimerState = { action: 'reset', startedAt: 0, durationSec: 45 * 60 }
-
-export function remainingSec(t: TimerState, now: number): number {
-  if (t.action !== 'start') return t.durationSec
-  return Math.max(0, Math.ceil(t.durationSec - (now - t.startedAt) / 1000))
-}
+import { remainingSec, type TimerState } from './timerState'
 
 const fmt = (s: number) =>
   `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`

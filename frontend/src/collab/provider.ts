@@ -37,7 +37,7 @@ export class CollabProvider {
 
   private onDocUpdate = (update: Uint8Array, origin: unknown) => {
     if (origin === this) return
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(update)
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(update as Uint8Array<ArrayBuffer>)
   }
 
   private setStatus(s: ConnStatus) {
@@ -54,7 +54,7 @@ export class CollabProvider {
     ws.onopen = () => {
       this.attempt = 0
       // after a reconnect, push local state the server may have missed while offline
-      if (this.hadConnection) this.ws?.send(Y.encodeStateAsUpdate(this.doc))
+      if (this.hadConnection) this.ws?.send(Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>)
       this.hadConnection = true
       this.setStatus('open')
       this.openListeners.forEach((l) => l())
