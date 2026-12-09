@@ -12,11 +12,16 @@ import org.springframework.web.socket.server.standard.ServletServerContainerFact
 public class WebSocketConfig implements WebSocketConfigurer {
     private final RoomSocketHandler handler;
 
-    public WebSocketConfig(RoomSocketHandler handler) { this.handler = handler; }
+    private final String[] origins;
+
+    public WebSocketConfig(RoomSocketHandler handler,
+                           @org.springframework.beans.factory.annotation.Value("${app.allowed-origins}") String[] origins) {
+        this.handler = handler; this.origins = origins;
+    }
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(handler, "/ws/rooms/{roomId}").setAllowedOrigins(WebConfig.ORIGINS);
+        registry.addHandler(handler, "/ws/rooms/{roomId}").setAllowedOrigins(origins);
     }
 
     @Bean

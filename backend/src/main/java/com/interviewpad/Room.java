@@ -15,16 +15,14 @@ public class Room {
     private String interviewerToken;
     @Column(nullable = false, unique = true)
     private String candidateToken;
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "TEXT")
     private String notes = "";
     private Integer problemSolving;
     private Integer codeQuality;
     private Integer communication;
     private Integer testing;
     private String recommendation;
-    @Lob
-    @Column(columnDefinition = "CLOB")
+    @Column(columnDefinition = "TEXT")
     private String scorecardComments = "";
     private Instant createdAt;
 

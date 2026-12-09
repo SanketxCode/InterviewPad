@@ -36,8 +36,11 @@ public class RoomSocketHandler extends AbstractWebSocketHandler {
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<String, RoomState> states = new ConcurrentHashMap<>();
 
-    public RoomSocketHandler(RoomRepository rooms, RoomUpdateRepository updates, RoomAccess access) {
-        this.rooms = rooms; this.updates = updates; this.access = access;
+    private final long maxUpdatesPerRoom;
+
+    public RoomSocketHandler(RoomRepository rooms, RoomUpdateRepository updates, RoomAccess access,
+                             @org.springframework.beans.factory.annotation.Value("${app.max-updates-per-room:20000}") long maxUpdatesPerRoom) {
+        this.rooms = rooms; this.updates = updates; this.access = access; this.maxUpdatesPerRoom = maxUpdatesPerRoom;
     }
 
     private static String roomIdOf(WebSocketSession s) {
@@ -89,6 +92,10 @@ public class RoomSocketHandler extends AbstractWebSocketHandler {
         message.getPayload().duplicate().get(bytes);
         synchronized (st) {
             if (st.nextSeq == null) st.nextSeq = updates.maxSeq(roomId) + 1;
+            if (st.nextSeq > maxUpdatesPerRoom) {
+                log.warn("Room {} reached the stored-update cap ({}); dropping update", roomId, maxUpdatesPerRoom);
+                return;
+            }
             updates.save(new RoomUpdate(roomId, st.nextSeq++, System.currentTimeMillis(), bytes));
             relay(st, raw.getId(), new BinaryMessage(bytes));
         }

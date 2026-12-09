@@ -18,10 +18,20 @@ public class ApiController {
     private final QuestionRepository questions;
     private final RoomUpdateRepository updates;
     private final RoomAccess access;
+    private final RateLimiter createLimiter;
+    private final long maxRooms;
 
-    public ApiController(RoomRepository rooms, QuestionRepository questions, RoomUpdateRepository updates, RoomAccess access) {
+    public ApiController(RoomRepository rooms, QuestionRepository questions, RoomUpdateRepository updates, RoomAccess access,
+                         RateLimiter createLimiter,
+                         @org.springframework.beans.factory.annotation.Value("${app.max-rooms:5000}") long maxRooms) {
         this.rooms = rooms; this.questions = questions; this.updates = updates; this.access = access;
+        this.createLimiter = createLimiter; this.maxRooms = maxRooms;
     }
+
+    private static final int MAX_TITLE = 120, MAX_NOTES = 50_000, MAX_COMMENTS = 10_000;
+
+    @GetMapping("/health")
+    public Map<String, String> health() { return Map.of("status", "ok"); }
 
     public record CreateRoomRequest(String title, String language, String questionId) {}
     public record NotesBody(String notes) {}
@@ -29,7 +39,11 @@ public class ApiController {
                                 String recommendation, String comments) {}
 
     @PostMapping("/rooms")
-    public Map<String, Object> createRoom(@RequestBody CreateRoomRequest req) {
+    public Map<String, Object> createRoom(@RequestBody CreateRoomRequest req, jakarta.servlet.http.HttpServletRequest http) {
+        if (!createLimiter.tryAcquire(http.getRemoteAddr()))
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many rooms created, try again later");
+        if (rooms.count() >= maxRooms) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Server is at capacity");
+        if (req.title() != null && req.title().length() > MAX_TITLE) throw new ApiException(HttpStatus.BAD_REQUEST, "title too long");
         if (req.title() == null || req.title().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "title is required");
         if (req.language() == null || req.language().isBlank()) throw new ApiException(HttpStatus.BAD_REQUEST, "language is required");
         if (req.questionId() != null && !questions.existsById(req.questionId()))
@@ -101,6 +115,7 @@ public class ApiController {
                                         @RequestBody NotesBody body) {
         Room r = access.requireRoom(roomId);
         access.requireInterviewer(r, token);
+        if (body.notes() != null && body.notes().length() > MAX_NOTES) throw new ApiException(HttpStatus.BAD_REQUEST, "notes too long");
         r.setNotes(body.notes() == null ? "" : body.notes());
         rooms.save(r);
         return Map.of("notes", r.getNotes());
@@ -128,6 +143,7 @@ public class ApiController {
         r.setCommunication(b.communication());
         r.setTesting(b.testing());
         r.setRecommendation(b.recommendation() == null || b.recommendation().isEmpty() ? null : b.recommendation());
+        if (b.comments() != null && b.comments().length() > MAX_COMMENTS) throw new ApiException(HttpStatus.BAD_REQUEST, "comments too long");
         r.setScorecardComments(b.comments() == null ? "" : b.comments());
         rooms.save(r);
         return scorecard(r);

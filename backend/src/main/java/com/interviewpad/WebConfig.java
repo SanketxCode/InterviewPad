@@ -6,12 +6,16 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
-    static final String[] ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"};
+    private final String[] origins;
+
+    public WebConfig(@org.springframework.beans.factory.annotation.Value("${app.allowed-origins}") String[] origins) {
+        this.origins = origins;
+    }
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins(ORIGINS)
+                .allowedOrigins(origins)
                 .allowedMethods("GET", "POST", "PUT", "OPTIONS")
                 .allowedHeaders("*")
                 .maxAge(3600);
